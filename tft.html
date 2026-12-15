@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>戰棋聯盟 100 題段位測驗</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+    background:radial-gradient(circle at 20% 0%,#1b2233,#0b0e14 60%);
+    color:#e8e8e8;min-height:100vh;display:flex;align-items:center;justify-content:center;
+    padding:20px;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{width:100%;max-width:760px}
+  .screen{display:none;animation:fade .35s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* 開始畫面 */
+  .start-card{
+    text-align:center;padding:52px 32px;
+    background:linear-gradient(160deg,#1a2233,#111725);
+    border:1px solid #2a3550;border-radius:22px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  .start-card h1{
+    font-size:34px;letter-spacing:2px;margin-bottom:10px;
+    background:linear-gradient(90deg,#f0c419,#ffd76e,#f0c419);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .start-card h1 span{display:block;font-size:16px;letter-spacing:6px;color:#7f8ba3;margin-top:8px;-webkit-text-fill-color:#7f8ba3}
+  .start-card p{color:#8d98ad;line-height:1.8;margin:22px 0 30px;font-size:15px}
+  .btn{
+    background:linear-gradient(135deg,#f0c419,#d4a017);color:#1a1a1a;
+    border:none;padding:15px 46px;border-radius:12px;font-size:17px;font-weight:800;
+    cursor:pointer;transition:.2s;letter-spacing:2px;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(240,196,25,.35)}
+  .btn.ghost{background:transparent;border:1px solid #3a4a68;color:#c7d0e0}
+  .btn.ghost:hover{box-shadow:none;background:#1c2638}
+
+  /* 測驗畫面 */
+  .topbar{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+  .progress{flex:1;height:10px;background:#1c2434;border-radius:99px;overflow:hidden}
+  #progressFill{height:100%;width:0;background:linear-gradient(90deg,#f0c419,#ff9d00);transition:width .3s ease}
+  #progressText{font-size:13px;color:#8a94a8;font-variant-numeric:tabular-nums;min-width:70px;text-align:right}
+
+  .qcard{
+    background:#131a29;border:1px solid #26314a;border-radius:18px;padding:28px 26px;
+    box-shadow:0 16px 44px rgba(0,0,0,.45);
+  }
+  .qnum{font-size:12px;color:#7c8799;letter-spacing:3px;margin-bottom:12px}
+  #qtext{font-size:20px;font-weight:700;line-height:1.65;margin-bottom:24px;color:#eef3fb}
+
+  .option{
+    display:flex;align-items:center;gap:14px;width:100%;text-align:left;
+    background:#1a2334;border:1px solid #2b3a55;color:#dbe2ee;
+    padding:15px 18px;border-radius:12px;margin-bottom:10px;
+    font-size:16px;font-family:inherit;cursor:pointer;transition:.15s;
+  }
+  .option:hover:not(:disabled){background:#22304a;border-color:#3d5680;transform:translateX(3px)}
+  .option:disabled{cursor:default}
+  .option .letter{
+    flex:0 0 28px;height:28px;border-radius:8px;background:#2b3a55;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:#9fb0cc;
+  }
+  .option.correct{background:#12361f;border-color:#2ecc71;color:#a9f5c4}
+  .option.correct .letter{background:#2ecc71;color:#08301a}
+  .option.wrong{background:#3a1216;border-color:#e74c3c;color:#f7b8b8}
+  .option.wrong .letter{background:#e74c3c;color:#3a0d0d}
+
+  .feedback{margin-top:16px;text-align:center;font-weight:700;font-size:15px;min-height:22px;letter-spacing:1px}
+  .feedback.ok{color:#2ecc71}
+  .feedback.bad{color:#e74c3c}
+
+  /* 結果畫面 */
+  .result-card{
+    text-align:center;padding:48px 32px;
+    background:linear-gradient(160deg,#1a2233,#101623);
+    border:1px solid #2a3550;border-radius:22px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55);
+  }
+  .rank-icon{font-size:72px;line-height:1;margin-bottom:6px;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+  .rank-name{font-size:56px;font-weight:900;letter-spacing:8px;margin:6px 0 4px}
+  .rank-en{font-size:13px;letter-spacing:5px;color:#7f8ba3;text-transform:uppercase;margin-bottom:26px}
+  .score-box{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:26px}
+  .score-item{background:#182033;border:1px solid #2a3550;border-radius:12px;padding:14px 22px;min-width:120px}
+  .score-item .v{font-size:24px;font-weight:800;color:#f0c419}
+  .score-item .k{font-size:12px;color:#8a94a8;letter-spacing:1px;margin-top:4px}
+  .rank-desc{color:#a7b2c6;line-height:1.8;font-size:15px;max-width:440px;margin:0 auto 30px}
+  .actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 開始 -->
+  <div id="startScreen" class="screen active">
+    <div class="start-card">
+      <h1>戰棋聯盟 100 題<span>段位測驗</span></h1>
+      <p>從經濟、節奏、裝備、陣容轉換到菁英心態，共 100 題。<br>答完之後，系統會依照你的正確率給出專屬段位。</p>
+      <button class="btn" id="startBtn">開始測驗</button>
+    </div>
+  </div>
+
+  <!-- 測驗 -->
+  <div id="quizScreen" class="screen">
+    <div class="topbar">
+      <div class="progress"><div id="progressFill"></div></div>
+      <div id="progressText">1 / 100</div>
+    </div>
+    <div class="qcard">
+      <div class="qnum" id="qnum">第 1 題</div>
+      <div id="qtext"></div>
+      <div id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div id="resultScreen" class="screen">
+    <div class="result-card">
+      <div class="rank-icon" id="rankIcon">👑</div>
+      <div class="rank-name" id="rankName">菁英</div>
+      <div class="rank-en" id="rankEn">Challenger</div>
+      <div class="score-box">
+        <div class="score-item"><div class="v" id="scoreText">0</div><div class="k">答對題數</div></div>
+        <div class="score-item"><div class="v" id="accuracy">0%</div><div class="k">正確率</div></div>
+      </div>
+      <div class="rank-desc" id="rankDesc"></div>
+      <div class="actions">
+        <button class="btn" id="againBtn">再測一次</button>
+        <button class="btn ghost" id="backBtn">回首頁</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================== 題庫 ============================== */
+const QUIZ = [
+{q:"利息上限是每回合最多獲得多少金幣？",o:["3","5","7","10"],a:1},
+{q:"每存多少金幣可獲得 1 金幣的利息？",o:["5","8","10","15"],a:2},
+{q:"要拿滿利息，至少要存到多少金幣？",o:["30","40","50","60"],a:2},
+{q:"你手上有 38 金幣，本回合可獲得多少利息？",o:["2","3","4","5"],a:1},
+{q:"你手上有 29 金幣，本回合可獲得多少利息？",o:["1","2","3","4"],a:1},
+{q:"連敗策略的主要代價是什麼？",o:["金幣減少","血量持續損失","裝備減少","無法升級"],a:1},
+{q:"前期在什麼情況下應該優先花錢（升等或 D 牌）？",o:["手上剛好有 30 金幣時","血量掉太快或能直接完成陣容時","每回合都花光","只在最後一回合"],a:1},
+{q:"被淘汰時，剩下的金幣價值是多少？",o:["全額保留","一半","零","會換成血量"],a:2},
+{q:"高分段數據中，第一名結束遊戲時通常剩多少金幣？",o:["約 10 金","約 30 金","約 50 金","一定為 0"],a:0},
+{q:"第八名玩家平均結束時大約剩多少金幣？",o:["0","約 12 金","約 30 金","約 50 金"],a:1},
+{q:"菁英玩家選擇增幅裝置時，主要依據是什麼？",o:["排行榜上的 T0 評級","自己現在缺什麼","隊友建議","隨機選"],a:1},
+{q:"第一個增幅裝置最關鍵的作用是什麼？",o:["決定這局的走向","只影響後期","沒有影響","只加金幣"],a:0},
+{q:"第一個增幅裝置若檯面有強過渡，通常優先選什麼？",o:["裝備類","純經濟類","不相關的選項","直接賣掉"],a:0},
+{q:"如果開局檯面很弱，增幅裝置通常優先考慮什麼？",o:["經濟類或延遲戰力類","一定拿裝備","隨便選","都不選"],a:0},
+{q:"第二個與第三個增幅裝置應該依據什麼選擇？",o:["當下的需求","固定順序","別人的選擇","隨機"],a:0},
+{q:"前期合成裝備前，最重要的考慮是什麼？",o:["會不會鎖死後續陣容選擇","裝備顏色","裝備數量","有沒有人看到"],a:0},
+{q:"團隊中通常需要確保有哪兩種功能性效果？",o:["降治療與減魔抗／物抗","只加攻擊","只加血量","只加攻速"],a:0},
+{q:"哪件裝備能提供降治療（反治療）效果？",o:["莫雷洛秘典","死亡之帽","巨人腰帶","反曲弓"],a:0},
+{q:"日炎斗篷的主要功能之一是？",o:["降治療","加暴擊","加法強","加攻速"],a:0},
+{q:"選秀前應該先做什麼？",o:["先想好要拿什麼組件","到現場再想","隨便點","什麼都不做"],a:0},
+{q:"開局 2-1 是否升 4 等，主要取決於？",o:["有無過渡強度","金幣顏色","對手數量","裝備數量"],a:0},
+{q:"第一個 10 金幣為什麼特別重要？",o:["它啟動後續的利息經濟","能直接買裝備","提升等級","增加血量"],a:0},
+{q:"1 費賭陣通常何時卡等抽牌？",o:["2-1","3-1 卡 4 等","4-2","5-1"],a:1},
+{q:"1 費賭陣抽牌時，通常抽到剩多少金幣就停手回存？",o:["0","約 32～40 金","100","完全不抽"],a:1},
+{q:"2 費賭陣通常在幾等開始抽牌？",o:["5 等","3-2 升 6 等","9 等","2 等"],a:1},
+{q:"Flex 陣容的核心思路是什麼？",o:["從頭到尾固定一套","八等看前排抽到什麼，誰二星上誰","只玩 1 費","不升級"],a:1},
+{q:"「主 C 三件套」指的是？",o:["三件裝備給主 C","三個主 C","三件裝備給坦克","三個增幅裝置"],a:0},
+{q:"裝備規劃時應該優先想好什麼？",o:["主 C 與主坦的三件裝備","只給主 C","完全不給裝備","隨機合"],a:0},
+{q:"一階段野怪關留牌主要圍繞什麼？",o:["強過渡卡與經濟卡","只留 5 費","只留裝備","全部賣掉"],a:0},
+{q:"如果某回合必贏或必輸，前期可以怎麼做？",o:["扣裝","立刻合光裝備","賣掉所有卡","直接投降"],a:0},
+{q:"轉陣時最需要考慮什麼？",o:["裝備與抽到的關鍵卡是否匹配","顏色","別人的陣容","時間"],a:0},
+{q:"八等抽到多個二星前排時，應該怎麼做？",o:["選擇二星上陣並調整陣容","全部賣掉","拒絕轉陣","只留一費"],a:0},
+{q:"關於連敗策略，正確的說法是？",o:["連敗是策略，但代價是血量","連敗沒有代價","連敗一定最好","連敗會加血"],a:0},
+{q:"連敗存錢的目的是？",o:["為了在關鍵時刻一波爆發","為了永遠不花錢","為了放棄遊戲","為了減少裝備"],a:0},
+{q:"利息閾值的核心概念是？",o:["不要無意識跨過 10 金幣的利息檔位","金幣越多越好","永遠不要存錢","每回合花光"],a:0},
+{q:"「降治療」裝備的作用是什麼？",o:["減少敵方的治療量","增加自己的治療","增加攻擊速度","增加護盾"],a:0},
+{q:"反曲弓 + 暴風大劍 = ？",o:["巨人殺手","無盡之刃","死亡之刃","電刀"],a:0},
+{q:"暴風大劍 + 拳套 = ？",o:["無盡之刃","珠光護手","正義之手","守護天使"],a:0},
+{q:"無用大棒 + 眼淚 = ？",o:["大天使之杖","藍霸符","死亡之帽","莫雷洛秘典"],a:0},
+{q:"反曲弓 + 眼淚 = ？",o:["斯塔緹克電刃","鬼索的狂暴之刃","盧安娜的颶風","納什之牙"],a:0},
+{q:"鎖子甲 + 負極斗篷 = ？",o:["石像鬼石板甲","龍爪","日炎斗篷","泰坦的堅決"],a:0},
+{q:"鎖子甲 + 巨人腰帶 = ？",o:["日炎斗篷","狂徒鎧甲","石像鬼石板甲","巨龍之爪"],a:0},
+{q:"拳套 + 拳套 = ？",o:["竊賊手套","正義之手","水銀","珠光護手"],a:0},
+{q:"暴風大劍 + 負極斗篷 = ？",o:["飲血劍","守護天使","死亡之刃","斯特拉克的挑戰護手"],a:0},
+{q:"無用大棒 + 無用大棒 = ？",o:["滅世者的死亡之帽","大天使之杖","珠光護手","離子火花"],a:0},
+{q:"眼淚 + 眼淚 = ？",o:["藍霸符","冰霜之心","大天使之杖","龍爪"],a:0},
+{q:"反曲弓 + 拳套 = ？",o:["最後的輕語","無盡之刃","泰坦的堅決","正義之手"],a:0},
+{q:"暴風大劍 + 反曲弓 = ？",o:["巨人殺手","無盡之刃","最後的輕語","電刀"],a:0},
+{q:"暴風大劍 + 眼淚 = ？",o:["朔極之矛","藍霸符","大天使之杖","飲血劍"],a:0},
+{q:"無用大棒 + 拳套 = ？",o:["珠光護手","正義之手","無盡之刃","水銀"],a:0},
+{q:"反曲弓 + 巨人腰帶 = ？",o:["納什之牙","盧安娜的颶風","鬼索的狂暴之刃","巨人殺手"],a:0},
+{q:"鎖子甲 + 拳套 = ？",o:["正義之手","竊賊手套","無盡之刃","水銀"],a:0},
+{q:"負極斗篷 + 拳套 = ？",o:["水銀","正義之手","龍爪","珠光護手"],a:0},
+{q:"鎖子甲 + 鎖子甲 = ？",o:["棘刺背心","石像鬼石板甲","日炎斗篷","泰坦的堅決"],a:0},
+{q:"反曲弓 + 鎖子甲 = ？",o:["泰坦的堅決","石像鬼石板甲","電刀","最後的輕語"],a:0},
+{q:"無用大棒 + 巨人腰帶 = ？",o:["莫雷洛秘典","大天使之杖","日炎斗篷","狂徒鎧甲"],a:0},
+{q:"玩家基礎血量通常是多少？",o:["100","50","200","80"],a:0},
+{q:"每個階段結束後，玩家受到的傷害通常會？",o:["隨階段遞增","遞減","不變","歸零"],a:0},
+{q:"選秀前先想好什麼，可以避免失誤？",o:["陣容缺的組件","隨機挑","對手的名字","時間"],a:0},
+{q:"「檯面」這個說法通常指什麼？",o:["場上與板凳上的棋子與其組成的陣型","電腦螢幕","血量","金幣數"],a:0},
+{q:"野怪回合（PvE）通常的主要目的是？",o:["取得裝備與金幣","直接淘汰玩家","增加血量","升級"],a:0},
+{q:"「D 牌」是什麼意思？",o:["刷新商店買棋子","賣棋子","升等","移動棋子"],a:0},
+{q:"「升等」指的是？",o:["用金幣購買經驗升級人口","賣棋子","刷新商店","投降"],a:0},
+{q:"為什麼前期不該每個回合都 D 牌？",o:["會破壞利息經濟，導致後期沒錢","商店會壞掉","會被扣血","沒有原因"],a:0},
+{q:"3-2 這個時間點，通常玩家會做什麼？",o:["升 6 等並考慮轉陣或追節奏","直接投降","什麼都不做","一路存錢到 5-1"],a:0},
+{q:"4-2 這個時間點，通常玩家會做什麼？",o:["升 8 等，開始大 D 找 4 費","賣光陣容","停在 3 等","立刻上 10 等"],a:0},
+{q:"8 等時，4 費棋子的出現機率大約是多少？",o:["約 30%","約 5%","約 80%","0%"],a:0},
+{q:"9 等時，5 費棋子的出現機率大約是多少？",o:["約 15%","約 50%","約 1%","0%"],a:0},
+{q:"想上 9 等，通常需要什麼條件？",o:["經濟夠好且血量健康","血量很低","不需要金幣","隨時都可以"],a:0},
+{q:"「血量健康」通常意味著什麼？",o:["仍有足夠容錯去存錢或升級","一定要滿血","血量很低","血量不重要"],a:0},
+{q:"如果血量很低卻還在存錢，通常會怎樣？",o:["可能被淘汰","更安全","完全沒事","直接拿第一"],a:0},
+{q:"高分段玩家復盤的主要目的是？",o:["找出失誤原因並避免再犯","炫耀","消磨時間","只看結果"],a:0},
+{q:"看實況或攻略能幫你上分，但上菁英還需要什麼？",o:["把基本功變成反射動作","什麼都不需要","只需要運氣","只要抄陣容"],a:0},
+{q:"遇到卡關時，一個好做法是？",o:["停下來檢視基礎觀念","一直硬打","換遊戲","責怪隊友"],a:0},
+{q:"「經濟卡」指的是什麼？",o:["能提供額外經濟或利息收益的棋子","裝備卡","4 費卡","5 費卡"],a:0},
+{q:"「過渡卡」指的是什麼？",o:["前期能幫你穩血或連勝的棋子","只用於後期","只用於賣錢","是一種裝備"],a:0},
+{q:"賭陣最大的風險是什麼？",o:["抽不到目標棋子而崩盤","完全沒有風險","一定會贏","不受機率影響"],a:0},
+{q:"為什麼要偵查（偵察）對手？",o:["了解外面強度，決定是否升級或 D 牌","浪費時間","給對手壓力","這是強制規定"],a:0},
+{q:"前期決定要不要升級，除了看自己的過渡強度，還看什麼？",o:["偵查外面的強度","只看金幣","看天氣","看對手名字"],a:0},
+{q:"一個常見的上分錯誤是？",o:["死盯一套陣容","靈活轉陣","觀察外面","規劃裝備"],a:0},
+{q:"高分段常見的經營終點之一是？",o:["後期靈活轉換為高費陣容","永遠只玩 1 費","從不升級","不賣棋子"],a:0},
+{q:"「裝備鎖死」指的是什麼？",o:["合出的裝備只能被特定陣容有效利用，限制後續選擇","裝備消失","裝備變強","裝備免費"],a:0},
+{q:"當主 C 還沒確定時，裝備應該怎麼處理？",o:["先保留組件或做通用裝備","立刻全部合掉","全部賣掉","隨機給"],a:0},
+{q:"「前排」在戰棋中指的是？",o:["站在前面承受傷害的坦克單位","後排輸出","一種裝備","一種金幣"],a:0},
+{q:"為什麼主坦也需要裝備？",o:["讓坦克撐更久，保護後排輸出","完全沒必要","只為了好看","增加金幣"],a:0},
+{q:"合成「守護天使」需要哪些組件？",o:["暴風大劍 + 鎖子甲","暴風大劍 + 拳套","鎖子甲 + 巨人腰帶","暴風大劍 + 負極斗篷"],a:0},
+{q:"合成「飲血劍」需要哪些組件？",o:["暴風大劍 + 負極斗篷","暴風大劍 + 反曲弓","暴風大劍 + 眼淚","暴風大劍 + 巨人腰帶"],a:0},
+{q:"合成「海克斯科技槍刃」需要哪些組件？",o:["暴風大劍 + 無用大棒","暴風大劍 + 拳套","無用大棒 + 眼淚","暴風大劍 + 巨人腰帶"],a:0},
+{q:"合成「斯特拉克的挑戰護手」需要哪些組件？",o:["暴風大劍 + 巨人腰帶","暴風大劍 + 拳套","暴風大劍 + 眼淚","暴風大劍 + 負極斗篷"],a:0},
+{q:"合成「鬼索的狂暴之刃」需要哪些組件？",o:["反曲弓 + 無用大棒","反曲弓 + 反曲弓","無用大棒 + 眼淚","無用大棒 + 拳套"],a:0},
+{q:"合成「盧安娜的颶風」需要哪些組件？",o:["反曲弓 + 負極斗篷","反曲弓 + 眼淚","反曲弓 + 鎖子甲","反曲弓 + 巨人腰帶"],a:0},
+{q:"合成「離子火花」需要哪些組件？",o:["無用大棒 + 負極斗篷","無用大棒 + 鎖子甲","無用大棒 + 眼淚","無用大棒 + 巨人腰帶"],a:0},
+{q:"合成「鋼鐵烈陽之匣」需要哪些組件？",o:["無用大棒 + 鎖子甲","無用大棒 + 負極斗篷","無用大棒 + 眼淚","無用大棒 + 拳套"],a:0},
+{q:"合成「狂徒鎧甲」需要哪些組件？",o:["巨人腰帶 + 負極斗篷","巨人腰帶 + 巨人腰帶","巨人腰帶 + 鎖子甲","巨人腰帶 + 拳套"],a:1},
+{q:"合成「龍爪」需要哪些組件？",o:["負極斗篷 + 負極斗篷","負極斗篷 + 巨人腰帶","負極斗篷 + 鎖子甲","負極斗篷 + 眼淚"],a:0},
+{q:"合成「棘刺背心」需要哪些組件？",o:["鎖子甲 + 鎖子甲","鎖子甲 + 巨人腰帶","鎖子甲 + 負極斗篷","鎖子甲 + 眼淚"],a:0},
+{q:"合成「冰霜之心」需要哪些組件？",o:["眼淚 + 鎖子甲","眼淚 + 負極斗篷","眼淚 + 巨人腰帶","眼淚 + 拳套"],a:0},
+{q:"合成「最後的輕語」需要哪些組件？",o:["反曲弓 + 拳套","反曲弓 + 暴風大劍","反曲弓 + 眼淚","反曲弓 + 巨人腰帶"],a:0},
+{q:"合成「納什之牙」需要哪些組件？",o:["反曲弓 + 巨人腰帶","反曲弓 + 負極斗篷","反曲弓 + 眼淚","反曲弓 + 鎖子甲"],a:0},
+{q:"關於上菁英，最正確的說法是？",o:["靠把基本功變成反射動作與紀律性","只靠運氣","只要抄一套陣容","一直硬打不用檢視"],a:0}
+];
+
+/* ============================== 段位 ============================== */
+const RANKS = [
+  {min:90,name:"菁英",en:"Challenger",color:"#f0c419",icon:"👑",desc:"你是真正的戰棋高手，觀念與紀律兼備。繼續保持這種細節水準，你就是別人的教學素材。"},
+  {min:80,name:"宗師",en:"Grandmaster",color:"#e74c3c",icon:"🔥",desc:"距離頂端只差一步。把經濟紀律與轉陣靈活度再打磨一下，菁英就在眼前。"},
+  {min:70,name:"大師",en:"Master",color:"#9b59b6",icon:"💜",desc:"基本功相當扎實。接下來要減少「知道但沒做到」的失誤，並提升決策速度。"},
+  {min:60,name:"鑽石",en:"Diamond",color:"#3498db",icon:"💎",desc:"觀念已經不錯了。注意前中期的經濟節奏，以及裝備規劃有沒有鎖死陣容。"},
+  {min:50,name:"翡翠",en:"Emerald",color:"#2ecc71",icon:"🟩",desc:"已有一定基礎。多練前期過渡與裝備取捨，你的上限會再往上開。"},
+  {min:40,name:"白金",en:"Platinum",color:"#1abc9c",icon:"🩶",desc:"觀念開始成形。建議每局固定檢視經濟與血量管理，別讓情緒決定 D 牌。"},
+  {min:30,name:"金",en:"Gold",color:"#f1c40f",icon:"🥇",desc:"基礎尚可，但決策常常靠感覺。多看復盤，把「為什麼這樣做」想清楚。"},
+  {min:20,name:"銀",en:"Silver",color:"#bdc3c7",icon:"🥈",desc:"入門階段。先把利息、等級時機與裝備合成這三件事記熟，進步會很快。"},
+  {min:10,name:"銅",en:"Bronze",color:"#cd7f32",icon:"🥉",desc:"剛開始接觸戰棋。建議先理解經濟與節奏的基本規則，再談陣容。"},
+  {min:0,name:"鐵",en:"Iron",color:"#7f8c8d",icon:"⚙️",desc:"別灰心！先從利息與升級的基本功練起，這是最容易拉開差距的地方。"}
+];
+
+/* ============================== 邏輯 ============================== */
+const LETTERS = ["A","B","C","D"];
+const startScreen  = document.getElementById("startScreen");
+const quizScreen   = document.getElementById("quizScreen");
+const resultScreen = document.getElementById("resultScreen");
+const progressFill = document.getElementById("progressFill");
+const progressText = document.getElementById("progressText");
+const qnumEl       = document.getElementById("qnum");
+const qtextEl      = document.getElementById("qtext");
+const optionsEl    = document.getElementById("options");
+const feedbackEl   = document.getElementById("feedback");
+
+let current = 0;
+let correctCount = 0;
+let answered = false;
+
+function shuffle(arr){
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function startQuiz(){
+  current = 0;
+  correctCount = 0;
+  progressFill.style.width = "0%";
+  startScreen.classList.remove("active");
+  resultScreen.classList.remove("active");
+  quizScreen.classList.add("active");
+  renderQuestion();
+}
+
+function renderQuestion(){
+  answered = false;
+  const q = QUIZ[current];
+
+  qnumEl.textContent = `第 ${current + 1} 題`;
+  progressText.textContent = `${current + 1} / ${QUIZ.length}`;
+  qtextEl.textContent = q.q;
+  feedbackEl.textContent = "";
+  feedbackEl.className = "feedback";
+
+  // 打亂選項順序
+  const order = shuffle([0, 1, 2, 3]);
+  const correctPos = order.indexOf(q.a);
+
+  optionsEl.innerHTML = "";
+  order.forEach((origIdx, pos) => {
+    const btn = document.createElement("button");
+    btn.className = "option";
+    const letterSpan = document.createElement("span");
+    letterSpan.className = "letter";
+    letterSpan.textContent = LETTERS[pos];
+    const textSpan = document.createElement("span");
+    textSpan.textContent = q.o[origIdx];
+    btn.appendChild(letterSpan);
+    btn.appendChild(textSpan);
+    btn.addEventListener("click", () => choose(pos, correctPos, btn));
+    optionsEl.appendChild(btn);
+  });
+}
+
+function choose(pos, correctPos, btn){
+  if(answered) return;
+  answered = true;
+
+  const buttons = Array.from(optionsEl.querySelectorAll(".option"));
+  buttons.forEach((b, i) => {
+    b.disabled = true;
+    if(i === correctPos) b.classList.add("correct");
+  });
+
+  if(pos === correctPos){
+    correctCount++;
+    feedbackEl.textContent = "✓ 答對了！";
+    feedbackEl.classList.add("ok");
+  }else{
+    btn.classList.add("wrong");
+    feedbackEl.textContent = "✗ 答錯了，正確答案是 " + LETTERS[correctPos];
+    feedbackEl.classList.add("bad");
+  }
+
+  progressFill.style.width = ((current + 1) / QUIZ.length * 100) + "%";
+
+  setTimeout(() => {
+    current++;
+    if(current >= QUIZ.length) showResult();
+    else renderQuestion();
+  }, 950);
+}
+
+function showResult(){
+  quizScreen.classList.remove("active");
+  resultScreen.classList.add("active");
+
+  const pct = Math.round(correctCount / QUIZ.length * 100);
+  const rank = RANKS.find(r => pct >= r.min) || RANKS[RANKS.length - 1];
+
+  document.getElementById("rankIcon").textContent = rank.icon;
+  const nameEl = document.getElementById("rankName");
+  nameEl.textContent = rank.name;
+  nameEl.style.color = rank.color;
+  nameEl.style.textShadow = `0 0 34px ${rank.color}88, 0 0 8px ${rank.color}55`;
+  document.getElementById("rankEn").textContent = rank.en;
+  document.getElementById("scoreText").textContent = `${correctCount} / ${QUIZ.length}`;
+  document.getElementById("accuracy").textContent = `${pct}%`;
+  document.getElementById("rankDesc").textContent = rank.desc;
+
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+document.getElementById("startBtn").addEventListener("click", startQuiz);
+document.getElementById("againBtn").addEventListener("click", startQuiz);
+document.getElementById("backBtn").addEventListener("click", () => {
+  resultScreen.classList.remove("active");
+  startScreen.classList.add("active");
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+</script>
+</body>
+</html>
